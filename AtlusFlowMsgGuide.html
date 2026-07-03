@@ -1,0 +1,1341 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlus FlowScript и MessageScript - практическое руководство</title>
+  <link rel="stylesheet" href="AtlusFlowMsgGuide.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Навигация по руководству">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">AST</div>
+        <div>
+          <div class="brand-title">Atlus Script Guide</div>
+          <div class="brand-subtitle">FlowScript, MessageScript, Persona</div>
+        </div>
+      </div>
+
+      <label class="search-label" for="chapterSearch">Поиск по главам</label>
+      <input id="chapterSearch" class="chapter-search" type="search" placeholder="Например: msg, P5R, переменные">
+
+      <nav class="toc" id="toc">
+        <a href="#start">1. С чего начать</a>
+        <a href="#game-order">2. С какой Persona проще</a>
+        <a href="#file-map">3. Карта файлов</a>
+        <a href="#toolchain">4. Компилятор и команды</a>
+        <a href="#flow-basics">5. FlowScript с нуля</a>
+        <a href="#p5-first">6. Первый скрипт для P5/P5R</a>
+        <a href="#functions">7. Functions и procedures</a>
+        <a href="#types">8. Типы и выражения</a>
+        <a href="#variables">9. Переменные и память</a>
+        <a href="#control-flow">10. Условия и циклы</a>
+        <a href="#imports">11. Imports и сборка</a>
+        <a href="#msg-basics">12. MessageScript</a>
+        <a href="#msg-functions">13. Теги и функции текста</a>
+        <a href="#persona-table">14. Версии Persona</a>
+        <a href="#debugging">15. Отладка</a>
+        <a href="#recipes">16. Практические рецепты</a>
+        <a href="#real-scenarios">17. Рабочие игровые сценарии</a>
+        <a href="#mistakes">18. Частые ошибки</a>
+        <a href="#checklist">19. Финальный чеклист</a>
+      </nav>
+    </aside>
+
+    <main class="content">
+      <header class="doc-hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Практическая документация для новичков</p>
+          <h1>FlowScript и MessageScript в Atlus Script Tools</h1>
+          <p>
+            Это руководство объясняет, как писать `.flow` и `.msg` файлы для игр Persona,
+            как связывать игровой код с диалогами и как компилировать результат в `.bf`,
+            `.bmd` или `.bm2`.
+          </p>
+        </div>
+
+        <div class="pipeline-card" aria-label="Схема сборки скрипта">
+          <div class="pipeline-node source">.flow</div>
+          <div class="pipeline-arrow">compile</div>
+          <div class="pipeline-node compiler">AtlusScriptCompiler</div>
+          <div class="pipeline-arrow">output</div>
+          <div class="pipeline-node binary">.bf</div>
+          <div class="pipeline-note">`.msg` можно импортировать внутрь `.flow`</div>
+        </div>
+      </header>
+
+      <section id="start" class="chapter" data-keywords="начало новичок обзор flow msg">
+        <div class="chapter-label">Глава 1</div>
+        <h2>С чего начать</h2>
+        <p>
+          Atlus Script Tools работает с двумя главными слоями сценариев. Первый слой -
+          <strong>FlowScript</strong>. Это логика: процедуры, условия, циклы, переменные,
+          вызовы игровых функций. Файлы исходников имеют расширение `.flow`, а после
+          компиляции превращаются в `.bf`.
+        </p>
+        <p>
+          Второй слой - <strong>MessageScript</strong>. Это текст: диалоги, варианты выбора,
+          имена говорящих, управляющие теги для цвета, ожидания кнопки, переносов строк и
+          специальных функций интерфейса. Исходники имеют расширение `.msg`, а бинарные
+          варианты чаще всего `.bmd` или `.bm2`.
+        </p>
+
+        <div class="concept-grid">
+          <article>
+            <h3>FlowScript</h3>
+            <p>Пишет поведение: когда показать окно, что проверить, какую функцию игры вызвать.</p>
+            <code>.flow -> .bf</code>
+          </article>
+          <article>
+            <h3>MessageScript</h3>
+            <p>Пишет текст: реплики, меню выбора, служебные текстовые теги.</p>
+            <code>.msg -> .bmd / .bm2</code>
+          </article>
+          <article>
+            <h3>Library</h3>
+            <p>JSON-описание функций конкретной игры: P5, P5R, P4G, P3RE и т.д.</p>
+            <code>-Library P5R</code>
+          </article>
+        </div>
+
+        <div class="note">
+          <strong>Главная мысль:</strong> `.flow` не является C или C++. Он только похож на
+          C-подобный язык. У него меньше возможностей, свои ограничения и компиляция в
+          стековый игровой байткод.
+        </div>
+      </section>
+
+      <section id="game-order" class="chapter" data-keywords="persona порядок p5 p5r p4 p3 p3re сложность">
+        <div class="chapter-label">Глава 2</div>
+        <h2>С какой Persona проще начинать</h2>
+        <p>
+          Для обучения лучше идти не по году выхода игр, а по удобству инструментов и
+          количеству готовых описаний функций. В этом репозитории самые приятные для старта
+          библиотеки обычно находятся вокруг Persona 5 и Persona 5 Royal.
+        </p>
+
+        <div class="difficulty-list">
+          <article>
+            <span class="rank">1</span>
+            <div>
+              <h3>Persona 5 / Persona 5 Royal</h3>
+              <p>
+                Лучший старт для обучения. Есть много функций в JSON-библиотеках, понятные
+                примеры, часто встречаются `PUTS`, `MSG`, `BIT_CHK` и похожие функции.
+                Нужно внимательно выбрать endian/формат под конкретную платформу.
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="rank">2</span>
+            <div>
+              <h3>Persona 3 / Persona 4 / Persona 4 Golden</h3>
+              <p>
+                Синтаксис тот же, но форматы старее, библиотеки местами беднее, а кодировки
+                чаще требуют аккуратного выбора. Хороший второй этап после P5/P5R.
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="rank">3</span>
+            <div>
+              <h3>Persona 3 Portable</h3>
+              <p>
+                Похожа на старую линейку, но региональные charset'ы и платформенные различия
+                делают workflow менее очевидным для новичка.
+              </p>
+            </div>
+          </article>
+          <article>
+            <span class="rank">4</span>
+            <div>
+              <h3>Persona 3 Reload</h3>
+              <p>
+                Игра современная, но workflow сложнее: FlowScript V4, UTF-8, Unreal asset
+                wrapper, `-UPatch`, а также отличия в передаче параметров через POPREG.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="warning">
+          <strong>Не угадывай формат вслепую.</strong> Лучший способ проверить версию -
+          взять оригинальный `.bf` или `.bmd`, декомпилировать его и посмотреть, какой формат
+          инструмент определяет или какой формат успешно пересобирается без поломки.
+        </div>
+      </section>
+
+      <section id="file-map" class="chapter" data-keywords="файлы расширения bf bmd bm2 flow msg flowasm uasset">
+        <div class="chapter-label">Глава 3</div>
+        <h2>Карта файлов</h2>
+
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Файл</th>
+              <th>Что это</th>
+              <th>Когда писать руками</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>.flow</code></td>
+              <td>Исходник логики скрипта</td>
+              <td>Да, это основной файл для поведения</td>
+            </tr>
+            <tr>
+              <td><code>.msg</code></td>
+              <td>Исходник диалогов и выборов</td>
+              <td>Да, если нужен текст</td>
+            </tr>
+            <tr>
+              <td><code>.bf</code></td>
+              <td>Скомпилированный FlowScript binary</td>
+              <td>Нет, это выход компилятора</td>
+            </tr>
+            <tr>
+              <td><code>.bmd</code></td>
+              <td>Скомпилированный MessageScript binary</td>
+              <td>Нет, если работаешь через `.msg`</td>
+            </tr>
+            <tr>
+              <td><code>.bm2</code></td>
+              <td>Другой бинарный формат сообщений</td>
+              <td>Нет, если работаешь через `.msg`</td>
+            </tr>
+            <tr>
+              <td><code>.flowasm</code></td>
+              <td>Дизассемблированный байткод</td>
+              <td>Редко, в основном для диагностики</td>
+            </tr>
+            <tr>
+              <td><code>.uasset</code></td>
+              <td>Unreal asset wrapper, важен для P3 Reload</td>
+              <td>Обычно патчится через `-UPatch`</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p>
+          Важная особенность: `.flow` может импортировать `.msg`. При такой сборке
+          MessageScript компилируется и встраивается внутрь итогового `.bf`.
+          Это удобно: один `.bf` содержит и логику, и текстовые окна.
+        </p>
+      </section>
+
+      <section id="toolchain" class="chapter" data-keywords="команды компиляция decompile compile library encoding outformat">
+        <div class="chapter-label">Глава 4</div>
+        <h2>Компилятор и команды</h2>
+        <p>
+          Главная программа - `AtlusScriptCompiler`. Она умеет компилировать,
+          декомпилировать и дизассемблировать. Для новичка важнее всего четыре параметра:
+          входной файл, выходной файл, библиотека игры и формат выхода.
+        </p>
+
+        <h3>Декомпиляция `.bf` в `.flow`</h3>
+        <pre><code>AtlusScriptCompiler -Decompile -In "script.bf" -Out "script.flow" -Library P5R -Encoding P5</code></pre>
+
+        <h3>Компиляция `.flow` в `.bf`</h3>
+        <pre><code>AtlusScriptCompiler -Compile -In "script.flow" -Out "script.bf" -Library P5R -Encoding P5 -OutFormat V3BE</code></pre>
+
+        <h3>Компиляция `.msg` отдельно</h3>
+        <pre><code>AtlusScriptCompiler -Compile -In "messages.msg" -Out "messages.bmd" -Library P5 -Encoding P5 -OutFormat V1</code></pre>
+
+        <h3>Дизассемблирование `.bf`</h3>
+        <pre><code>AtlusScriptCompiler -Disassemble -In "script.bf" -Out "script.flowasm"</code></pre>
+
+        <div class="note">
+          <strong>`-Library`</strong> подключает имена функций игры. Без него компилятор не
+          поймет вызов `PUTS(...)`, если ты не объявил эту native-функцию вручную через
+          `function(0x0003) ...`.
+        </div>
+
+        <div class="mini-grid">
+          <article>
+            <h3>Library</h3>
+            <p>Выбирает набор функций, enum'ов и констант игры.</p>
+            <code>P5, P5R, P4G, P3RE</code>
+          </article>
+          <article>
+            <h3>Encoding</h3>
+            <p>Определяет кодировку текста в `.msg` и embedded messages.</p>
+            <code>P5, P4, P3, UTF-8</code>
+          </article>
+          <article>
+            <h3>OutFormat</h3>
+            <p>Определяет бинарную версию выходного файла.</p>
+            <code>V1, V1BE, V3BE, V4</code>
+          </article>
+        </div>
+      </section>
+
+      <section id="flow-basics" class="chapter" data-keywords="flowscript основы синтаксис новичок скобки точка с запятой comments">
+        <div class="chapter-label">Глава 5</div>
+        <h2>FlowScript с нуля</h2>
+        <p>
+          Если ты почти не знаешь C/C++, начни с трех правил. Команды обычно заканчиваются
+          точкой с запятой. Блоки кода пишутся в фигурных скобках. Комментарии начинаются с
+          `//` или находятся между `/*` и `*/`.
+        </p>
+
+        <pre><code>// Однострочный комментарий
+
+/*
+  Многострочный комментарий
+*/
+
+void Main()
+{
+    PUTS("Hello");
+    return;
+}</code></pre>
+
+        <h3>Что значит `void Main()`</h3>
+        <p>
+          Это объявление процедуры. `void` означает "ничего не возвращает". `Main` - имя
+          процедуры. Скобки `()` означают список параметров. В этом примере параметров нет.
+        </p>
+
+        <h3>Что значит `PUTS("Hello");`</h3>
+        <p>
+          Это вызов игровой native-функции. В P5/P5R `PUTS` обычно используется для вывода
+          строки в debug/TTY log. Внутри `.bf` такой вызов становится opcode `COMM` с индексом
+          функции.
+        </p>
+
+        <div class="warning">
+          <strong>Имена процедур имеют значение по порядку.</strong> Многие игры вызывают
+          процедуры по индексу, а не по красивому имени. Если ты заменяешь существующий
+          скрипт, сохраняй порядок процедур или используй продвинутые приемы с импортом
+          оригинального `.bf` и hook-процедурами.
+        </div>
+      </section>
+
+      <section id="p5-first" class="chapter" data-keywords="persona 5 p5 p5r первый скрипт hello msg">
+        <div class="chapter-label">Глава 6</div>
+        <h2>Первый скрипт для P5/P5R</h2>
+        <p>
+          Для обучения начнем с Persona 5 или Persona 5 Royal. У них хорошо представлены
+          игровые функции в библиотеках, а пример можно держать очень маленьким.
+        </p>
+
+        <h3>Вариант 1: только FlowScript</h3>
+        <pre><code>void Main()
+{
+    PUTS("Hello from FlowScript");
+    return;
+}</code></pre>
+
+        <p>
+          Компиляция:
+        </p>
+        <pre><code>AtlusScriptCompiler -Compile -In "hello.flow" -Out "hello.bf" -Library P5 -Encoding P5 -OutFormat V3BE</code></pre>
+
+        <h3>Вариант 2: FlowScript плюс MessageScript</h3>
+        <p>
+          Создай `hello.msg`:
+        </p>
+        <pre><code>[dlg Greeting [Joker]]
+Привет из MessageScript![e]</code></pre>
+
+        <p>
+          Создай `hello.flow`:
+        </p>
+        <pre><code>import("hello.msg");
+
+void Main()
+{
+    MSG(Greeting, 0);
+    return;
+}</code></pre>
+
+        <p>
+          Компилятор вставит константу `Greeting` автоматически. Ее значение будет равно
+          индексу диалогового окна в импортированном `.msg`.
+        </p>
+
+        <div class="note">
+          Если функция `MSG` в выбранной библиотеке помечена параметром `MsgId`, компилятор
+          дополнительно проверит, что ты передал именно message dialog, а не selection dialog.
+        </div>
+      </section>
+
+      <section id="functions" class="chapter" data-keywords="function procedure native comm call declaration">
+        <div class="chapter-label">Глава 7</div>
+        <h2>Functions и procedures</h2>
+        <p>
+          В FlowScript есть важное различие между <strong>function</strong> и
+          <strong>procedure</strong>.
+        </p>
+
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Термин</th>
+              <th>Что означает</th>
+              <th>Где живет</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>function</code></td>
+              <td>Native-функция игры, вызывается через индекс</td>
+              <td>В коде игры</td>
+            </tr>
+            <tr>
+              <td><code>procedure</code></td>
+              <td>Процедура, которую ты пишешь в `.flow`</td>
+              <td>Внутри `.bf`</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Native function вручную</h3>
+        <pre><code>function(0x0003) void PUTS(string value);
+function(0x000c) bool BIT_CHK(int bitId);
+
+void Main()
+{
+    if (!BIT_CHK(42))
+    {
+        PUTS("Bit 42 is not set");
+    }
+
+    return;
+}</code></pre>
+
+        <h3>Procedure, написанная тобой</h3>
+        <pre><code>int AddTwoNumbers(int a, int b)
+{
+    return a + b;
+}
+
+void Main()
+{
+    int result = AddTwoNumbers(10, 20);
+    PUTS("result = %d", result);
+    return;
+}</code></pre>
+
+        <p>
+          Если ты используешь `-Library P5`, `-Library P5R` и т.д., большинство native
+          functions объявлять вручную не нужно: компилятор берет их из JSON-библиотеки.
+        </p>
+      </section>
+
+      <section id="types" class="chapter" data-keywords="типы int float bool string void выражения операторы literal">
+        <div class="chapter-label">Глава 8</div>
+        <h2>Типы, литералы и выражения</h2>
+        <p>
+          В текущей грамматике есть примитивные типы `bool`, `int`, `float`, `string` и
+          `void`. На практике `string` в первую очередь нужен для параметров native-функций
+          вроде `PUTS`. Локальные string-переменные лучше не использовать без отдельной
+          проверки на конкретной игре.
+        </p>
+
+        <h3>Литералы</h3>
+        <pre><code>bool ok = true;
+int count = 10;
+int mask = 0x20;
+float speed = 1.5f;</code></pre>
+
+        <h3>Операторы</h3>
+        <pre><code>int a = 10;
+int b = 3;
+
+int sum = a + b;
+int diff = a - b;
+int mul = a * b;
+int div = a / b;
+
+bool same = a == b;
+bool different = a != b;
+bool bigger = a &gt; b;
+bool inRange = a &gt; 0 &amp;&amp; a &lt; 100;</code></pre>
+
+        <h3>Преобразования типов</h3>
+        <pre><code>float value = 10.0f;
+int rounded = (int)(value);</code></pre>
+
+        <div class="note">
+          Внутри `.bf` многие операции работают через стек: сначала значения кладутся на
+          стек, потом opcode вроде `ADD` или `EQ` берет их оттуда и кладет результат обратно.
+          Понимать это полезно при чтении `.flowasm`, но писать `.flow` можно на более
+          высоком уровне.
+        </div>
+      </section>
+
+      <section id="variables" class="chapter" data-keywords="переменные local global const bit count ai arrays массивы">
+        <div class="chapter-label">Глава 9</div>
+        <h2>Переменные и память</h2>
+        <p>
+          Самый простой вариант - локальная переменная внутри процедуры.
+        </p>
+
+        <pre><code>void Main()
+{
+    int score = 0;
+    float timer = 3.5f;
+    bool enabled = true;
+
+    score = score + 1;
+    return;
+}</code></pre>
+
+        <h3>Глобальные и индексированные переменные</h3>
+        <p>
+          Некоторые переменные должны попасть в конкретный индекс игрового пула. Для этого
+          используются модификаторы перед типом:
+        </p>
+
+        <pre><code>global(0) int g0;
+local(3) int fixedLocal;
+count(1) int counterValue;
+bit(42) int bitValue;
+
+void Main()
+{
+    g0 = 10;
+    counterValue = 1;
+    return;
+}</code></pre>
+
+        <h3>Константы</h3>
+        <pre><code>const int PHASE_BEFORE_LOAD = 0;
+const int PHASE_AFTER_LOAD = 4;
+
+void Main()
+{
+    if (PHASE_AFTER_LOAD == 4)
+    {
+        PUTS("constant works");
+    }
+}</code></pre>
+
+        <h3>Массивы</h3>
+        <p>
+          Компилятор поддерживает массивы и initializer lists, но это более продвинутая зона.
+          Начни с простых переменных, затем переходи к массивам.
+        </p>
+
+        <pre><code>const int values[] = { 1, 2, 3, 4, 5 };
+
+void Main()
+{
+    int localValues[5];
+    localValues[0] = values[2];
+
+    PUTS("value = %d", localValues[0]);
+    return;
+}</code></pre>
+
+        <div class="warning">
+          `ai_local`, `ai_global`, `bit` и `count` зависят от поддержки в выбранной library.
+          Если игра или library не описывает нужные intrinsics, компилятор выдаст ошибку.
+        </div>
+      </section>
+
+      <section id="control-flow" class="chapter" data-keywords="if else while for switch break continue return goto">
+        <div class="chapter-label">Глава 10</div>
+        <h2>Условия и циклы</h2>
+
+        <h3>If / else</h3>
+        <pre><code>void Main()
+{
+    int value = 10;
+
+    if (value &gt; 5)
+    {
+        PUTS("big");
+    }
+    else
+    {
+        PUTS("small");
+    }
+
+    return;
+}</code></pre>
+
+        <h3>While</h3>
+        <pre><code>void Main()
+{
+    int i = 0;
+
+    while (i &lt; 5)
+    {
+        PUTS("i = %d", i);
+        i++;
+    }
+
+    return;
+}</code></pre>
+
+        <h3>For</h3>
+        <pre><code>void Main()
+{
+    for (int i = 0; i &lt; 5; i++)
+    {
+        PUTS("loop = %d", i);
+    }
+
+    return;
+}</code></pre>
+
+        <h3>Switch</h3>
+        <pre><code>void Main()
+{
+    int mode = 2;
+
+    switch (mode)
+    {
+        case 0:
+            PUTS("zero");
+            break;
+
+        case 1:
+            PUTS("one");
+            break;
+
+        default:
+            PUTS("other");
+            break;
+    }
+
+    return;
+}</code></pre>
+
+        <h3>Goto</h3>
+        <p>
+          `goto` поддерживается, но в ручном коде лучше избегать. Он полезен при чтении
+          декомпилированных файлов, где компилятор не всегда смог восстановить красивый
+          `if`, `while` или `switch`.
+        </p>
+      </section>
+
+      <section id="imports" class="chapter" data-keywords="import msg flow bf embedded message constants">
+        <div class="chapter-label">Глава 11</div>
+        <h2>Imports и сборка проекта</h2>
+        <p>
+          В текущей грамматике import пишется так:
+        </p>
+
+        <pre><code>import("messages.msg");
+import("shared.flow");
+import("original.bf");</code></pre>
+
+        <p>
+          Поддерживаются три полезных типа import'ов.
+        </p>
+
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Import</th>
+              <th>Что делает компилятор</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>.msg</code></td>
+              <td>Компилирует MessageScript и встраивает его в итоговый `.bf`</td>
+            </tr>
+            <tr>
+              <td><code>.flow</code></td>
+              <td>Парсит еще один исходник и добавляет его declarations</td>
+            </tr>
+            <tr>
+              <td><code>.bf</code></td>
+              <td>Импортирует уже скомпилированные процедуры и embedded messages</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Автоматические message constants</h3>
+        <p>
+          Когда `.flow` импортирует `.msg`, компилятор вставляет compile-time constants
+          для имен диалогов. Если в `messages.msg` есть:
+        </p>
+
+        <pre><code>[dlg Greeting [Joker]]
+Hello[e]</code></pre>
+
+        <p>
+          Тогда в `.flow` можно использовать:
+        </p>
+
+        <pre><code>import("messages.msg");
+
+void Main()
+{
+    MSG(Greeting, 0);
+    return;
+}</code></pre>
+
+        <div class="warning">
+          Имена dialogs должны не конфликтовать с уже объявленными переменными и константами.
+          Если нужно имя с пробелами или символами, используй verbatim identifier:
+          <code>``Name With Spaces``</code>.
+        </div>
+      </section>
+
+      <section id="msg-basics" class="chapter" data-keywords="messagescript msg dlg sel dialog selection speaker text">
+        <div class="chapter-label">Глава 12</div>
+        <h2>MessageScript</h2>
+        <p>
+          MessageScript описывает окна сообщений и окна выбора. Он выглядит не как C, а как
+          текст с тегами в квадратных скобках.
+        </p>
+
+        <h3>Dialog</h3>
+        <pre><code>[dlg Greeting [Joker]]
+Привет![e]</code></pre>
+
+        <p>
+          `Greeting` - identifier окна. `[Joker]` - имя говорящего. `[e]` завершает строку
+          или страницу сообщения.
+        </p>
+
+        <h3>Dialog без говорящего</h3>
+        <pre><code>[dlg SystemMessage]
+Системное сообщение[e]</code></pre>
+
+        <h3>Selection</h3>
+        <pre><code>[sel ChooseAction top]
+Атаковать[e]
+Защищаться[e]
+Уйти[e]</code></pre>
+
+        <p>
+          `top` и `bottom` - варианты pattern для окна выбора. Можно также указать числовой
+          pattern, если конкретная игра этого требует.
+        </p>
+
+        <h3>Escaping квадратных скобок</h3>
+        <pre><code>[dlg Brackets]
+Это не тег: \[пример\][e]</code></pre>
+
+        <div class="note">
+          В текущей грамматике имя dialog/selection - это identifier, а не строка в кавычках.
+          Для сложных имен используй двойные обратные кавычки:
+          <code>[dlg ``FCL MSG 001``]</code>.
+        </div>
+      </section>
+
+      <section id="msg-functions" class="chapter" data-keywords="message tags f n e x clr w wait bustup voice color">
+        <div class="chapter-label">Глава 13</div>
+        <h2>Теги и функции текста</h2>
+
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>Тег</th>
+              <th>Назначение</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>[e]</code></td>
+              <td>Конец строки/страницы</td>
+            </tr>
+            <tr>
+              <td><code>[n]</code></td>
+              <td>Перенос строки</td>
+            </tr>
+            <tr>
+              <td><code>[f table index args...]</code></td>
+              <td>Raw function token</td>
+            </tr>
+            <tr>
+              <td><code>[x bytes...]</code></td>
+              <td>Raw code point bytes</td>
+            </tr>
+            <tr>
+              <td><code>[clr 1]</code></td>
+              <td>Пример alias из library: смена цвета, если функция описана</td>
+            </tr>
+            <tr>
+              <td><code>[w]</code></td>
+              <td>Пример alias ожидания ввода, если функция описана в library</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Raw `[f]`</h3>
+        <pre><code>[dlg RawExample [Joker]]
+[f 2 1]Обычная строка с raw function token[f 1 1][e]</code></pre>
+
+        <h3>Aliases из library</h3>
+        <pre><code>[dlg AliasExample [Joker]]
+[clr 1]Красный или особый цвет[w][e]</code></pre>
+
+        <p>
+          Aliases работают только если выбранная `-Library` содержит имена message functions.
+          Если alias не найден, компилятор выдаст ошибку "Unknown tag".
+        </p>
+
+        <h3>Несколько страниц</h3>
+        <pre><code>[dlg MultiPage [Joker]]
+Первая страница[w][e]
+Вторая страница[w][e]</code></pre>
+
+        <div class="warning">
+          Message functions сильно зависят от игры. Тег, который корректен в P5, не обязан
+          иметь такой же смысл в P4G или P3RE.
+        </div>
+      </section>
+
+      <section id="persona-table" class="chapter" data-keywords="persona formats p3 p4 p5 p5r p3re encoding outformat">
+        <div class="chapter-label">Глава 14</div>
+        <h2>Версии Persona и практические настройки</h2>
+        <p>
+          Таблица ниже - стартовая карта, а не железный закон. У Atlus игр есть региональные,
+          платформенные и endian-различия. Если есть оригинальный файл, всегда проверяй
+          roundtrip: decompile -> compile -> сравнить поведение.
+        </p>
+
+        <table class="info-table wide">
+          <thead>
+            <tr>
+              <th>Игра</th>
+              <th>Library</th>
+              <th>Encoding</th>
+              <th>Flow OutFormat</th>
+              <th>Комментарий</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Persona 5</td>
+              <td><code>P5</code></td>
+              <td><code>P5</code></td>
+              <td><code>V3</code> или <code>V3BE</code></td>
+              <td>Хороший старт. PS3 обычно big endian; платформу проверять на оригинале.</td>
+            </tr>
+            <tr>
+              <td>Persona 5 Royal</td>
+              <td><code>P5R</code></td>
+              <td><code>P5</code> или charset из папки</td>
+              <td><code>V3</code> или <code>V3BE</code></td>
+              <td>Очень удобна для обучения, но формат зависит от платформы и релиза.</td>
+            </tr>
+            <tr>
+              <td>Persona 4</td>
+              <td><code>P4</code></td>
+              <td><code>P4</code></td>
+              <td><code>V1</code></td>
+              <td>Старее и проще по формату, но меньше удобных описаний функций.</td>
+            </tr>
+            <tr>
+              <td>Persona 4 Golden</td>
+              <td><code>P4G</code></td>
+              <td><code>P4G_EFIGS</code>, <code>P4G_JP</code> и т.п.</td>
+              <td><code>V1</code></td>
+              <td>Выбирай charset под язык/регион.</td>
+            </tr>
+            <tr>
+              <td>Persona 3 / FES</td>
+              <td><code>P3</code> или <code>P3FES</code></td>
+              <td><code>P3</code></td>
+              <td><code>V1</code></td>
+              <td>Классическая линейка. Хороша после освоения P5-style workflow.</td>
+            </tr>
+            <tr>
+              <td>Persona 3 Portable</td>
+              <td><code>P3P</code></td>
+              <td><code>P3P_EFIGS</code>, <code>P3P_JP</code> и т.п.</td>
+              <td>Проверять на оригинале</td>
+              <td>Больше региональных нюансов с текстом.</td>
+            </tr>
+            <tr>
+              <td>Persona 3 Reload</td>
+              <td><code>P3RE</code></td>
+              <td><code>UT</code> / <code>UTF-8</code></td>
+              <td><code>V4</code></td>
+              <td>Сложнее из-за Unreal asset wrapper и POPREG-передачи параметров.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Persona 3 Reload и `.uasset`</h3>
+        <pre><code>AtlusScriptCompiler -Compile -In "script.flow" -Out "script.bf" -Library P3RE -Encoding UT -OutFormat V4 -UPatch "OriginalAsset.uasset"</code></pre>
+
+        <p>
+          `-UPatch` берет существующий Unreal asset как wrapper и вставляет в него
+          скомпилированный payload, обновляя размеры. Это отдельный сложный workflow, его
+          лучше изучать после обычных `.flow -> .bf`.
+        </p>
+      </section>
+
+      <section id="debugging" class="chapter" data-keywords="debug отладка log diff matching decompile flowasm errors">
+        <div class="chapter-label">Глава 15</div>
+        <h2>Отладка и проверка</h2>
+
+        <h3>Смотри лог</h3>
+        <p>
+          При ошибках компилятор пишет в консоль и в `AtlusScriptCompiler.log`. Для сложных
+          проблем включай trace:
+        </p>
+
+        <pre><code>AtlusScriptCompiler -Compile -In "script.flow" -Out "script.bf" -Library P5 -Encoding P5 -OutFormat V3BE -LogTrace</code></pre>
+
+        <h3>Дизассемблируй байткод</h3>
+        <pre><code>AtlusScriptCompiler -Disassemble -In "script.bf" -Out "script.flowasm"</code></pre>
+
+        <p>
+          `.flowasm` полезен, когда нужно понять, какие opcode'ы получились после компиляции:
+          `PUSHI`, `COMM`, `CALL`, `IF`, `GOTO`, `END`.
+        </p>
+
+        <h3>Roundtrip</h3>
+        <p>
+          Для проверки формата полезно сделать:
+        </p>
+
+        <pre><code>original.bf -> decompile -> original.bf.flow
+original.bf.flow -> compile -> rebuilt.bf
+rebuilt.bf -> decompile -> rebuilt.bf.flow</code></pre>
+
+        <p>
+          Если структура сильно разъезжается, возможно выбран не тот `-OutFormat`,
+          `-Encoding` или `-Library`.
+        </p>
+      </section>
+
+      <section id="recipes" class="chapter" data-keywords="recipes примеры put msg bit hook selection dialog">
+        <div class="chapter-label">Глава 16</div>
+        <h2>Практические рецепты</h2>
+
+        <h3>Показать сообщение, если бит не установлен</h3>
+        <pre><code>import("messages.msg");
+
+void Main()
+{
+    if (!BIT_CHK(42))
+    {
+        MSG(Greeting, 0);
+    }
+
+    return;
+}</code></pre>
+
+        <pre><code>[dlg Greeting [Joker]]
+Бит еще не установлен.[w][e]</code></pre>
+
+        <h3>Выбор из нескольких вариантов</h3>
+        <pre><code>[sel ChoosePath top]
+Идти вперед[e]
+Вернуться[e]
+Остаться[e]</code></pre>
+
+        <p>
+          Конкретная функция, которая показывает selection и возвращает выбранный индекс,
+          зависит от игры и library. Ищи функции с parameter semantic `SelId`.
+        </p>
+
+        <h3>Hook существующей процедуры</h3>
+        <pre><code>void SomeProcedure_hook()
+{
+    PUTS("hook replacement");
+    return;
+}</code></pre>
+
+        <p>
+          При компиляции с `-Hook` компилятор ищет процедуры с суффиксами `_hook`,
+          `_hookafter`, `_softhook` и применяет их к импортированным процедурам.
+        </p>
+
+        <h3>Вызвать оригинал из hook</h3>
+        <pre><code>void SomeProcedure_hook()
+{
+    PUTS("before original");
+    SomeProcedure_unhooked();
+    PUTS("after original");
+    return;
+}</code></pre>
+      </section>
+
+      <section id="real-scenarios" class="chapter" data-keywords="рабочие игровые сценарии дата кнопка sprite спрайт portrait bustup model p5 p5r hook">
+        <div class="chapter-label">Глава 17</div>
+        <h2>Рабочие игровые сценарии</h2>
+
+        <p>
+          На уровне компилятора информации уже достаточно, чтобы писать скрипты, которые
+          собираются и вызывают реальные функции игры. В библиотеке P5/P5R есть функции
+          `GET_MONTH`, `GET_DAY`, `PAD_CHK_PRESS`, `WAIT`, `BIT_CHK`, `BIT_ON`, `MSG`,
+          `MSG_WND_DSP`, `MSG_WND_CLS`, `SEL`, `FLD_PC_GET_RESHND`,
+          `FLD_MODEL_SET_SCALE` и другие. Но есть важная граница: компилятор знает
+          синтаксис и номера native-функций, а не то, в каком месте игры твой `.bf`
+          будет вызван.
+        </p>
+
+        <div class="warning">
+          <strong>Что нужно для гарантированного результата в игре:</strong> точная игра
+          и платформа, оригинальный `.bf`, процедура, которую игра реально вызывает,
+          свободный bit/flag ID, корректные message IDs, а для моделей и портретов -
+          существующие asset/model/character/expression IDs. Без этого код может
+          успешно скомпилироваться, но просто не запуститься в нужный момент.
+        </div>
+
+        <h3>Минимальная структура рабочего примера</h3>
+        <p>
+          Практический мод обычно состоит из двух файлов. `.flow` описывает логику, а
+          `.msg` хранит текст. После `import("...msg")` имена окон из `.msg` становятся
+          compile-time constants, которые можно передавать в `MSG` или `SEL`.
+        </p>
+
+        <pre><code>import("event_messages.msg");
+
+void Main()
+{
+    MSG_WND_DSP();
+    MSG(HelloEvent, 0);
+    MSG_WND_CLS();
+    return;
+}</code></pre>
+
+        <pre><code>[dlg HelloEvent [Joker]]
+Скрипт запустился и показал сообщение.[w][e]</code></pre>
+
+        <p>
+          Команда сборки для P5R выглядит так:
+        </p>
+
+        <pre><code>AtlusScriptCompiler -Compile -In "event.flow" -Out "event.bf" -Library P5R -Encoding P5 -OutFormat V3BE</code></pre>
+
+        <div class="note">
+          Если ты заменяешь или hook'аешь оригинальный файл, `Main` здесь означает
+          “процедура, которую реально вызовет игра”. В реальном моде это может быть
+          не `Main`, а имя оригинальной процедуры или процедура с суффиксом `_hook`.
+        </div>
+
+        <h3>Событие один раз при загрузке field</h3>
+        <p>
+          Это самый полезный стартовый шаблон для P5/P5R field scripts: дождаться
+          `AfterLoad`, показать сообщение и включить bit, чтобы событие не повторялось
+          при каждом перезаходе.
+        </p>
+
+        <pre><code>import("field_event.msg");
+
+const int FIELD_SCRIPT_TIMING_AFTER_LOAD = 4;
+const int EVENT_DONE_BIT = 12000;
+
+void Main()
+{
+    if (FLD_GET_SCRIPT_TIMING() != FIELD_SCRIPT_TIMING_AFTER_LOAD || BIT_CHK(EVENT_DONE_BIT))
+        return;
+
+    FLD_WAIT(25);
+
+    MSG_WND_DSP();
+    MSG(FieldIntro, 0);
+    MSG_WND_CLS();
+
+    BIT_ON(EVENT_DONE_BIT);
+    return;
+}</code></pre>
+
+        <pre><code>[dlg FieldIntro [Joker]]
+Это сообщение появится один раз после загрузки field.[w][e]</code></pre>
+
+        <p>
+          `EVENT_DONE_BIT = 12000` здесь пример. В настоящем моде нужно выбрать свободный
+          bit ID. Если взять сюжетный bit игры, можно сломать прогресс, доступность NPC
+          или состояние события.
+        </p>
+
+        <h3>Событие на конкретную дату</h3>
+        <p>
+          Для P5/P5R можно проверять дату через `GET_MONTH()` и `GET_DAY()`. Но сама
+          проверка сработает только там, где игра действительно вызывает этот скрипт в
+          нужный день: например, в hook'е календарного события, field procedure,
+          daily-update procedure или уже существующего event script.
+        </p>
+
+        <pre><code>import("date_event.msg");
+
+const int TARGET_MONTH = 6;
+const int TARGET_DAY = 15;
+const int DATE_EVENT_DONE_BIT = 12001;
+
+void Main()
+{
+    if (GET_MONTH() == TARGET_MONTH &amp;&amp;
+        GET_DAY() == TARGET_DAY &amp;&amp;
+        !BIT_CHK(DATE_EVENT_DONE_BIT))
+    {
+        MSG_WND_DSP();
+        MSG(DateEvent, 0);
+        MSG_WND_CLS();
+
+        BIT_ON(DATE_EVENT_DONE_BIT);
+    }
+
+    return;
+}</code></pre>
+
+        <pre><code>[dlg DateEvent [Morgana]]
+Сегодня 15 июня. Можно запустить особое событие.[w][e]</code></pre>
+
+        <p>
+          Если нужно учитывать время суток, в P5/P5R есть `GET_TIME()`, но значения
+          слотов времени лучше брать из декомпилированных оригинальных скриптов этой же
+          игры. Не стоит угадывать, что именно означает `0`, `1`, `2` и так далее.
+        </p>
+
+        <h3>Событие при нажатии кнопки</h3>
+        <p>
+          `PAD_CHK_PRESS` проверяет состояние кнопки. В P5/P5R `PadButton.Square`
+          соответствует квадрату, а числовой fallback - `15`. Цикл обязательно должен
+          делать `WAIT`, иначе скрипт может зависнуть на одном кадре и заблокировать игру.
+        </p>
+
+        <pre><code>import("button_event.msg");
+
+void WaitForSquareEvent()
+{
+    while (true)
+    {
+        if (PAD_CHK_PRESS(PadButton.Square))
+        {
+            MSG_WND_DSP();
+            MSG(ButtonEvent, 0);
+            MSG_WND_CLS();
+            break;
+        }
+
+        WAIT(1);
+    }
+
+    return;
+}</code></pre>
+
+        <pre><code>[dlg ButtonEvent [Futaba]]
+Кнопка Square нажата. Событие обработано.[w][e]</code></pre>
+
+        <p>
+          Если компилятор ругается на enum в конкретной библиотеке, используй число:
+        </p>
+
+        <pre><code>if (PAD_CHK_PRESS(15))
+{
+    MSG(ButtonEvent, 0);
+}</code></pre>
+
+        <div class="warning">
+          Бесконечный цикл с ожиданием подходит для отдельного режима, меню, тестовой
+          процедуры или специально вызванной последовательности. Для обычного field hook
+          часто безопаснее сделать одноразовую проверку без `while`, чтобы процедура
+          сразу вернула управление игре.
+        </div>
+
+        <h3>Безопасная одноразовая проверка кнопки</h3>
+        <pre><code>import("button_event.msg");
+
+void Main()
+{
+    if (PAD_CHK_PRESS(PadButton.Square))
+    {
+        MSG_WND_DSP();
+        MSG(ButtonEvent, 0);
+        MSG_WND_CLS();
+    }
+
+    return;
+}</code></pre>
+
+        <p>
+          Такой вариант не ждет кнопку сам. Он работает, если игра вызывает процедуру
+          часто: например, каждый кадр, при обновлении field-логики или в уже существующем
+          input/update hook.
+        </p>
+
+        <h3>Выбор игрока и разные действия</h3>
+        <p>
+          Selection состоит из `[sel ...]` в `.msg` и `SEL(...)` в `.flow`. В примерах
+          репозитория `SEL` возвращает индекс выбранной строки, начиная с `0`.
+        </p>
+
+        <pre><code>import("choice_event.msg");
+
+void Main()
+{
+    MSG_WND_DSP();
+    int choice = SEL(ChooseAction);
+
+    switch (choice)
+    {
+        case 0:
+            MSG(ChoiceLook, 0);
+            break;
+
+        case 1:
+            MSG(ChoiceLeave, 0);
+            break;
+
+        default:
+            break;
+    }
+
+    MSG_WND_CLS();
+    return;
+}</code></pre>
+
+        <pre><code>[sel ChooseAction]
+Осмотреть комнату[e]
+Уйти[e]
+
+[dlg ChoiceLook [Joker]]
+Здесь что-то спрятано.[w][e]
+
+[dlg ChoiceLeave [Joker]]
+Лучше вернуться позже.[w][e]</code></pre>
+
+        <h3>Смена портрета или bustup в диалоге</h3>
+        <p>
+          Для диалогового “спрайта” чаще всего нужен MessageScript, а не field model.
+          В P5R message library есть тег `bup`, который задает bustup: character ID,
+          expression ID и costume ID. Числа ниже - шаблон; реальные ID лучше брать из
+          оригинальных `.msg` этой же игры.
+        </p>
+
+        <pre><code>[dlg PortraitEvent [Ann]]
+[bup 0 1 0 0 0]Портрет выставлен через message tag.[w][e]</code></pre>
+
+        <p>
+          Если тег `bup` не поддерживается выбранной library, компилятор выдаст ошибку
+          `Unknown tag`. Тогда есть два пути: выбрать правильную `-Library` или повторить
+          raw-вызов из оригинального сообщения через `[f major minor ...]`.
+        </p>
+
+        <h3>Изменить модель игрока в field</h3>
+        <p>
+          Для field-модели работа идет через handle ресурса. В ресурсах компилятора есть
+          пример, где берется handle игрока через `FLD_PC_GET_RESHND(0)`, а затем меняется
+          масштаб модели через `FLD_MODEL_SET_SCALE`.
+        </p>
+
+        <pre><code>void MakePlayerLarge()
+{
+    int playerHandle = FLD_PC_GET_RESHND(0);
+    FLD_MODEL_SET_SCALE(playerHandle, 2f);
+    return;
+}</code></pre>
+
+        <p>
+          Похожим образом можно двигать модель, если функция доступна в выбранной library:
+        </p>
+
+        <pre><code>void MovePlayerForward()
+{
+    int playerHandle = FLD_PC_GET_RESHND(0);
+    FLD_MODEL_SET_TRANSLATE(playerHandle, 0f, 2000f, 0f, playerHandle);
+    return;
+}</code></pre>
+
+        <div class="note">
+          Полная замена модели/спрайта сложнее, чем смена масштаба или позиции. В P5/P5R
+          есть field-функции вроде `FLD_PC_MODEL_CHANGE`, `FLD_MODEL_LOADSYNC`,
+          `FLD_NPC_MODEL_LOAD`, `FLD_OBJ_MODEL_LOAD`, но правильные параметры и ID
+          ресурсов нужно брать из похожих оригинальных field scripts. Здесь уже нужен
+          не только компилятор, но и данные конкретного уровня/сцены.
+        </div>
+
+        <h3>Практический порядок работы над новым событием</h3>
+        <ol class="checklist">
+          <li>Выбери игру: например P5R Steam, P5 PS3/PS4, P4G или P3RE.</li>
+          <li>Найди оригинальный `.bf`, где игра уже делает похожее действие.</li>
+          <li>Декомпилируй его и посмотри имя процедуры, которую можно заменить или hook'нуть.</li>
+          <li>Сделай минимальный тест: `MSG_WND_DSP`, `MSG`, `MSG_WND_CLS`.</li>
+          <li>Добавь условие: дата, bit, кнопка, выбор игрока или timing field script.</li>
+          <li>Проверь, что событие не повторяется бесконечно: используй `BIT_CHK/BIT_ON`.</li>
+          <li>Только после этого добавляй визуальные изменения: bustup, model handle, scale, position, BGM.</li>
+        </ol>
+
+        <p>
+          Итого: для документации и шаблонов знаний хватает. Для “сделай так, чтобы в
+          конкретной Persona на конкретной дате появился конкретный персонаж/спрайт”
+          нужны исходные файлы этой сцены и реальные ID. Лучший следующий шаг для такого
+          уровня - взять один оригинальный `.bf` из нужной игры, декомпилировать его и
+          строить пример поверх уже существующей процедуры.
+        </p>
+      </section>
+
+      <section id="mistakes" class="chapter" data-keywords="ошибки mistakes unknown tag invalid format encoding duplicate">
+        <div class="chapter-label">Глава 18</div>
+        <h2>Частые ошибки</h2>
+
+        <div class="mistake-list">
+          <article>
+            <h3>Unknown tag in `.msg`</h3>
+            <p>
+              Ты использовал alias вроде `[w]` или `[clr 1]`, но выбранная library не знает
+              такого message function. Проверь `-Library` или используй raw `[f ...]`.
+            </p>
+          </article>
+          <article>
+            <h3>Unknown function в `.flow`</h3>
+            <p>
+              Функция не объявлена и не найдена в library. Либо добавь `-Library`, либо
+              объяви function вручную.
+            </p>
+          </article>
+          <article>
+            <h3>Specified input file doesn't exist</h3>
+            <p>
+              Путь указан не от той директории. Imports считаются относительно текущего
+              `.flow` файла после разрешения пути.
+            </p>
+          </article>
+          <article>
+            <h3>Character not supported by encoding</h3>
+            <p>
+              Кодировка не умеет символ из текста. Для P5 используй P5 charset, для P3RE -
+              UTF-8, для P4G/P3P выбирай charset под регион.
+            </p>
+          </article>
+          <article>
+            <h3>Dialog name conflicts with variable</h3>
+            <p>
+              Импортированный `.msg` создает compile-time constant с именем dialog. Не называй
+              переменную так же, как message window.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="checklist" class="chapter" data-keywords="чеклист checklist финал workflow">
+        <div class="chapter-label">Глава 19</div>
+        <h2>Финальный чеклист</h2>
+
+        <ol class="checklist">
+          <li>Выбери игру и library: например `P5`, `P5R`, `P4G`, `P3RE`.</li>
+          <li>Определи кодировку: например `P5`, `P4G_EFIGS`, `P3`, `UT`.</li>
+          <li>Определи `OutFormat` по оригинальному файлу, а не по догадке.</li>
+          <li>Начни с маленького `.flow`, который вызывает `PUTS`.</li>
+          <li>Добавь `.msg` и импортируй его через `import("file.msg");`.</li>
+          <li>Проверь, что message names стали доступны как constants.</li>
+          <li>Компилируй с явными `-Compile`, `-Library`, `-Encoding`, `-OutFormat`.</li>
+          <li>При ошибке смотри `AtlusScriptCompiler.log` и включай `-LogTrace`.</li>
+          <li>Для замены оригинала делай backup и проверяй roundtrip.</li>
+          <li>Только после этого переходи к hooks, arrays, P3RE `.uasset` и сложным imports.</li>
+        </ol>
+
+        <div class="closing-panel">
+          <h3>Правильная траектория обучения</h3>
+          <p>
+            Сначала научись писать простой `.flow`. Потом добавь `.msg`. Затем разберись с
+            game library и native functions. После этого переходи к переменным памяти,
+            hooks и platform-specific форматам. Так ты будешь двигаться от понятного к
+            сложному, не ломая игру на каждом шаге.
+          </p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <button class="to-top" id="toTop" type="button" aria-label="Вернуться наверх">Наверх</button>
+  <script src="AtlusFlowMsgGuide.js"></script>
+</body>
+</html>
